@@ -12,6 +12,9 @@ typechain-types/
 .env
 .env.local
 .env.*.local
+secrets.yaml
+torq/secrets.yaml
+**/secrets.yaml
 
 # Deployment files (keep deployments.json for reference)
 # deployments.json
