@@ -27,7 +27,7 @@ staging-settings:
 # ==========================================================================
 production-settings:
   user-workflow:
-    workflow-name: "nasa-firms-wildfire-oracle-production"
+    workflow-name: "nasa-firms-wildfire-oracle"
   workflow-artifacts:
     workflow-path: "./main.ts"
     config-path: "./config.production.json"
