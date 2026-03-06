@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+lib/
+
+# Build outputs
+out/
+cache/
+artifacts/
+typechain-types/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Deployment files (keep deployments.json for reference)
+# deployments.json
+
+# Log files
+*.log
+npm-debug.log*
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Test coverage
+coverage/
+coverage.json
+
+# Foundry
+cache_forge/
+broadcast/
+
+# Hardhat
+cache_hardhat/

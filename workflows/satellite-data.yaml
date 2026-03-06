@@ -1,0 +1,167 @@
+# Satellite Data Oracle - CRE Workflow Definition
+# This workflow fetches satellite data and delivers it onchain
+
+name: satellite-data-oracle
+version: "1.0.0"
+description: "Chainlink CRE workflow for ingesting satellite data and delivering to smart contracts"
+
+# Workflow triggers
+triggers:
+  # Scheduled trigger - run every 3 hours to match NASA FIRMS update frequency
+  schedule:
+    cron: "0 */3 * * *"
+    timezone: "UTC"
+  
+  # On-demand trigger - can be called via API
+  webhook:
+    path: "/trigger/satellite-data"
+    method: "POST"
+
+# Workflow inputs/parameters
+inputs:
+  # Geographic areas to monitor
+  monitoredAreas:
+    type: array
+    description: "List of bounding boxes to check for wildfires"
+    default:
+      - name: "Northern California"
+        minLat: 38.0
+        maxLat: 42.0
+        minLon: -124.0
+        maxLon: -119.0
+      - name: "Southern California"
+        minLat: 32.0
+        maxLat: 38.0
+        minLon: -121.0
+        maxLon: -114.0
+  
+  # Data source configuration
+  dataSources:
+    type: object
+    default:
+      nasaFirms:
+        enabled: true
+        sensor: "VIIRS_SNPP_NRT"
+        dayRange: 1
+      sentinelHub:
+        enabled: false
+        evalscript: "ndvi"
+  
+  # Confidence threshold for fire detection
+  confidenceThreshold:
+    type: number
+    default: 70
+    min: 0
+    max: 100
+
+# Workflow capabilities (external actions)
+capabilities:
+  # NASA FIRMS API capability
+  nasa_firms_fetch:
+    type: "http"
+    description: "Fetch wildfire data from NASA FIRMS API"
+    config:
+      baseUrl: "https://firms.modaps.eosdis.nasa.gov/api/area/csv"
+      rateLimit: 100  # requests per day
+      timeout: 30000
+  
+  # Sentinel Hub API capability  
+  sentinel_hub_fetch:
+    type: "http"
+    description: "Fetch vegetation data from Sentinel Hub"
+    config:
+      baseUrl: "https://services.sentinel-hub.com"
+      timeout: 60000
+  
+  # Blockchain write capability
+  blockchain_write:
+    type: "evm_write"
+    description: "Write verified data to smart contract"
+    config:
+      network: "tenderly"
+      confirmations: 1
+
+# Workflow steps
+steps:
+  # Step 1: Fetch wildfire data from NASA FIRMS
+  - id: fetch_wildfire_data
+    name: "Fetch NASA FIRMS Data"
+    capability: nasa_firms_fetch
+    action: "fetchWildfireData"
+    inputs:
+      areas: "${{ inputs.monitoredAreas }}"
+      sensor: "${{ inputs.dataSources.nasaFirms.sensor }}"
+      dayRange: "${{ inputs.dataSources.nasaFirms.dayRange }}"
+    outputs:
+      wildfireData: "response.fires"
+      requestTimestamp: "response.timestamp"
+  
+  # Step 2: Validate and filter data
+  - id: validate_data
+    name: "Validate Fire Detections"
+    capability: builtin
+    action: "transform"
+    inputs:
+      data: "${{ steps.fetch_wildfire_data.outputs.wildfireData }}"
+      filter:
+        confidence:
+          gte: "${{ inputs.confidenceThreshold }}"
+        daynight:
+          in: ["D", "N"]
+    outputs:
+      validatedFires: "result.filtered"
+      fireCount: "result.count"
+  
+  # Step 3: Aggregate data for onchain delivery
+  - id: aggregate_data
+    name: "Prepare Onchain Data"
+    capability: builtin
+    action: "aggregate"
+    inputs:
+      fires: "${{ steps.validate_data.outputs.validatedFires }}"
+      transform:
+        latitude: "Math.round(fire.latitude * 1000000)"  # Convert to microdegrees
+        longitude: "Math.round(fire.longitude * 1000000)"
+        brightness: "Math.round(fire.bright_ti4 * 100)"
+        confidence: "fire.confidence"
+        frp: "Math.round(fire.frp * 100)"
+        timestamp: "Date.parse(fire.acq_date + 'T' + fire.acq_time) / 1000"
+        satellite: "ethers.encodeBytes32String(fire.satellite)"
+    outputs:
+      onchainData: "result.aggregated"
+  
+  # Step 4: Deliver data to smart contract
+  - id: deliver_onchain
+    name: "Deliver to Oracle Contract"
+    capability: blockchain_write
+    action: "pushWildfireData"
+    condition: "${{ steps.validate_data.outputs.fireCount > 0 }}"
+    inputs:
+      contractAddress: "${{ env.SATELLITE_ORACLE_ADDRESS }}"
+      abi: "SatelliteOracle"
+      method: "pushWildfireData"
+      args:
+        - "${{ steps.aggregate_data.outputs.onchainData }}"
+    outputs:
+      txHash: "response.transactionHash"
+      blockNumber: "response.blockNumber"
+  
+  # Step 5: Log result
+  - id: log_result
+    name: "Log Execution Result"
+    capability: builtin
+    action: "log"
+    inputs:
+      level: "info"
+      message: "Workflow completed"
+      data:
+        firesDetected: "${{ steps.validate_data.outputs.fireCount }}"
+        txHash: "${{ steps.deliver_onchain.outputs.txHash }}"
+        timestamp: "${{ steps.fetch_wildfire_data.outputs.requestTimestamp }}"
+
+# Output of the workflow
+outputs:
+  success: true
+  firesDetected: "${{ steps.validate_data.outputs.fireCount }}"
+  transactionHash: "${{ steps.deliver_onchain.outputs.txHash }}"
+  blockNumber: "${{ steps.deliver_onchain.outputs.blockNumber }}"

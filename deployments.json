@@ -1,0 +1,14 @@
+{
+  "network": "tenderly",
+  "timestamp": "2026-03-06T07:07:11.016Z",
+  "contracts": {
+    "SatelliteOracle": "0x4FC34fdB6244007436D8edDD7311f099D61E97E6",
+    "WildfireInsurance": "0xb4dfecdcA79E1577D6C15560450b5881CF610bE9"
+  },
+  "config": {
+    "dataDeliverer": "0x960942Ce9B482f3d7907bcf5c8fc642482C1A65d",
+    "treasury": "0x960942Ce9B482f3d7907bcf5c8fc642482C1A65d",
+    "minPremium": "10000000000000000",
+    "coverageMultiplier": "100"
+  }
+}

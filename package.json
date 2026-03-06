@@ -1,0 +1,44 @@
+{
+  "name": "satellite-oracle-network",
+  "version": "1.0.0",
+  "description": "Chainlink CRE-powered satellite data oracle for parametric insurance",
+  "main": "index.js",
+  "packageManager": "pnpm@9.0.0",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "deploy:local": "hardhat run scripts/deploy.js --network localhost",
+    "deploy:tenderly": "hardhat run scripts/deploy.js --network tenderly",
+    "simulate": "hardhat run scripts/simulate.js --network tenderly",
+    "clean": "hardhat clean",
+    "cre:start": "node workflows/runner.js",
+    "cre:test": "node workflows/test-workflow.js"
+  },
+  "keywords": [
+    "chainlink",
+    "oracle",
+    "satellite",
+    "insurance",
+    "parametric",
+    "cre",
+    "tenderly"
+  ],
+  "author": "Torq Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-chai-matchers": "^2.1.2",
+    "@nomicfoundation/hardhat-ethers": "^3.1.3",
+    "@nomicfoundation/hardhat-toolbox": "^4.0.0",
+    "dotenv": "^16.3.1",
+    "hardhat": "^2.19.0"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.0.0",
+    "axios": "^1.6.0",
+    "ethers": "^6.9.0",
+    "yaml": "^2.8.2"
+  }
+}
