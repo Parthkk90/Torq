@@ -1,13 +1,13 @@
 {
   "schedule": "0 */3 * * *",
-  "nasaFirmsApiKey": "38d225d8ee1f7231706bc82f75a03c0e",
-  "confidenceThreshold": 80,
+  "nasaFirmsApiKey": "YOUR_NASA_FIRMS_API_KEY_HERE",
   "region": {
-    "minLat": 6,
-    "maxLat": 37,
-    "minLon": 68,
-    "maxLon": 98
+    "minLat": 32,
+    "maxLat": 42,
+    "minLon": -124,
+    "maxLon": -114
   },
+  "confidenceThreshold": 80,
   "evms": [
     {
       "oracleAddress": "0x4FC34fdB6244007436D8edDD7311f099D61E97E6",
