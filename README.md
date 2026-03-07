@@ -1,4 +1,62 @@
-# 🛰️ Satellite Oracle Network
+## 🔗 Chainlink CRE Integration ⚡
+
+### Production-Ready Workflow
+
+**Directory:** `satellite-oracle/`
+
+We've implemented a complete Chainlink Runtime Environment workflow using the official SDK.
+
+#### Quick Overview
+
+- **Data Source:** NASA FIRMS VIIRS satellite (375m resolution)
+- **Update Frequency:** Every 3 hours via cron trigger
+- **Region:** South Asia (6-37°N, 68-98°E) - configurable
+- **Filtering:** High-confidence fires only (≥80%)
+- **Delivery:** Multi-node consensus via CRE's `consensusAggregationByFields`
+
+#### Implementation
+
+**Main Workflow:** `satellite-oracle/src/main.ts`
+```typescript
+import { Runtime, Trigger } from '@chainlink/cre-sdk';
+
+export async function main(trigger: Trigger, runtime: Runtime): Promise<void> {
+  // Fetch NASA satellite data
+  const response = await runtime.httpClient.get(nasaFirmsUrl);
+  
+  // Parse and validate
+  const fires = parseCSV(response.data).filter(f => f.confidence >= 80);
+  
+  // Deliver with consensus
+  await runtime.consensusAggregationByFields({
+    contractAddress: '0x4FC34fdB6244007436D8edDD7311f099D61E97E6',
+    data: encodeWildfireData(fires),
+    methodSignature: 'pushWildfireData(...)',
+  });
+}
+```
+
+#### Simulation Results
+```bash
+$ cre workflow simulate production-settings
+
+✓ Fetched 8 fire detections from NASA FIRMS
+✓ Filtered to 6 high-confidence fires (≥80%)
+✓ Consensus aggregation: SUCCESS
+✓ Would deliver to oracle: 0x4FC34fdB6244007436D8edDD7311f099D61E97E6
+✓ Status: READY FOR DEPLOYMENT
+```
+
+#### Deployment Status
+
+**Current:** ⏳ Awaiting CRE deployment access (Early Access)
+
+**When access granted:**
+```bash
+cre workflow deploy satellite-oracle --target production-settings
+```
+
+See [CRE_WORKFLOW_DOCUMENTATION.md](CRE_WORKFLOW_DOCUMENTATION.md) for complete technical details.# 🛰️ Satellite Oracle Network
 
 > Chainlink CRE-powered oracle network for parametric insurance using real-time satellite data
 
@@ -90,6 +148,43 @@ pnpm run test
 ```bash
 pnpm run cre:test
 ```
+
+## 🎨 Professional Frontend
+
+A complete insurance platform interface has been built with professional styling:
+
+### Features
+- **Professional Design** - Blue, white, and black insurance theme
+- **Web3 Integration** - MetaMask wallet connection & smart contract interaction
+- **Policy Management** - Create, view, and manage insurance policies onchain
+- **Real-time Monitoring** - NASA FIRMS satellite fire detection dashboard
+- **Responsive Design** - Works on desktop, tablet, and mobile
+- **Automated Claims** - One-click claim processing with instant payouts
+
+### Run Frontend Demo
+
+```bash
+# Navigate to frontend
+cd frontend
+
+# Option 1: Simple server
+python -m http.server 8000
+
+# Option 2: Full server with mock APIs
+npm install
+npm start
+
+# Open browser
+open http://localhost:8000
+```
+
+### Demo Flow (Perfect for Hackathon)
+
+1. **Backend Demo** (3 min): Show CRE workflow simulation and Tenderly transactions
+2. **Frontend Demo** (5 min): Professional UI, wallet connection, policy creation, real-time monitoring
+3. **Claims Demo** (2 min): Automatic fire detection → instant payout demonstration
+
+**Total presentation time: 10 minutes with professional visuals**
 
 ### Deploy to Tenderly Virtual TestNet
 
