@@ -13,6 +13,8 @@
     "deploy:local": "hardhat run scripts/deploy.js --network localhost",
     "deploy:tenderly": "hardhat run scripts/deploy.js --network tenderly",
     "simulate": "hardhat run scripts/simulate.js --network tenderly",
+    "simulate:fires": "hardhat run scripts/simulate-fires-only.js --network tenderly",
+    "demo:complete": "hardhat run scripts/demo-complete.js --network tenderly",
     "clean": "hardhat clean",
     "cre:start": "node workflows/runner.js",
     "cre:test": "node workflows/test-workflow.js"

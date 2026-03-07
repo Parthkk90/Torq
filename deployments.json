@@ -1,13 +1,13 @@
 {
-  "network": "tenderly",
-  "timestamp": "2026-03-06T07:07:11.016Z",
+  "network": "localhost",
+  "timestamp": "2026-03-07T19:24:47.692Z",
   "contracts": {
-    "SatelliteOracle": "0x4FC34fdB6244007436D8edDD7311f099D61E97E6",
-    "WildfireInsurance": "0xb4dfecdcA79E1577D6C15560450b5881CF610bE9"
+    "SatelliteOracle": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+    "WildfireInsurance": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512"
   },
   "config": {
-    "dataDeliverer": "0x960942Ce9B482f3d7907bcf5c8fc642482C1A65d",
-    "treasury": "0x960942Ce9B482f3d7907bcf5c8fc642482C1A65d",
+    "dataDeliverer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+    "treasury": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
     "minPremium": "10000000000000000",
     "coverageMultiplier": "100"
   }

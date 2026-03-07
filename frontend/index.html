@@ -213,10 +213,36 @@
                 <div class="section-header">
                     <h2><i class="fas fa-tachometer-alt"></i> My Policies</h2>
                     <p>Monitor your active insurance coverage</p>
+                    <button class="btn-secondary" onclick="loadUserPolicies()" style="margin-top: 0.5rem;">
+                        <i class="fas fa-sync-alt"></i> Refresh Policies
+                    </button>
                 </div>
 
                 <div class="policies-grid" id="policiesGrid">
                     <!-- Policies will be populated here -->
+                </div>
+            </div>
+
+            <!-- Claims Section -->
+            <div class="claims-section" id="claimsSection" style="display: none;">
+                <div class="section-header">
+                    <h2><i class="fas fa-file-invoice-dollar"></i> Process Claims</h2>
+                    <p>Submit claims for policies affected by wildfires</p>
+                </div>
+
+                <div class="claims-info">
+                    <div class="info-card">
+                        <i class="fas fa-satellite"></i>
+                        <div class="info-content">
+                            <h4>Automated Claims Processing</h4>
+                            <p>Our system uses NASA FIRMS satellite data to automatically detect fires in your coverage area. Policies with detected fires will show a <strong>🔥 FIRE DETECTED</strong> alert. Click "Process Claim" to verify fire activity and receive instant payouts if the detection threshold is met.</p>
+                            <p style="margin-top: 0.5rem; opacity: 0.9;"><strong>Demo Mode:</strong> Currently using simulated fire data for demonstration. In production, this connects to live NASA satellite feeds.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="claims-grid" id="claimsGrid">
+                    <!-- Claims will be populated here -->
                 </div>
             </div>
 
@@ -225,6 +251,14 @@
                 <div class="section-header">
                     <h2><i class="fas fa-satellite-dish"></i> Live Fire Monitoring</h2>
                     <p>Real-time NASA FIRMS satellite data</p>
+                </div>
+
+                <div class="demo-tip" style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border: 2px solid #f59e0b; border-radius: 12px; padding: 1rem; margin-bottom: 2rem; display: flex; align-items: center; gap: 1rem;">
+                    <i class="fas fa-lightbulb" style="font-size: 1.5rem; color: #f59e0b;"></i>
+                    <div style="flex: 1;">
+                        <strong style="color: #78350f; display: block; margin-bottom: 0.25rem;">💡 Demo Tip</strong>
+                        <span style="color: #92400e; font-size: 0.875rem;">Policies created with default coordinates (38°N-39°N, 121°W-122°W) will detect fires below! After creating a policy, run <code style="background: #fff; padding: 0.25rem 0.5rem; border-radius: 4px; font-family: monospace;">pnpm run simulate:fires</code> in terminal to simulate NASA satellite detection, then check the Claims section.</span>
+                    </div>
                 </div>
 
                 <div class="monitoring-grid">

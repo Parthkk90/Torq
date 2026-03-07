@@ -1,14 +1,14 @@
 // Torq Frontend Application
 // Professional Insurance Platform with Web3 Integration
 
-// Contract Configuration - Tenderly Virtual TestNet
+// Contract Configuration - Local Hardhat Network
 const CONTRACT_CONFIG = {
-    INSURANCE_ADDRESS: "0x5FbDB2315678afecb367f032d93F642f64180aa3", // Deployed on Tenderly
-    ORACLE_ADDRESS: "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512", // Deployed on Tenderly
-    NETWORK_ID: 9991, // Tenderly Virtual TestNet Chain ID
-    NETWORK_NAME: "Tenderly Virtual TestNet", 
-    RPC_URL: "https://virtual.mainnet.eu.rpc.tenderly.co/f1517fe3-2ac5-4fec-ac84-0f7ff3f1ed5b", // Tenderly RPC
-    EXPLORER_BASE: "https://dashboard.tenderly.co/parthkk/project/virtual-testnet/f1517fe3-2ac5-4fec-ac84-0f7ff3f1ed5b" // Tenderly Explorer
+    INSURANCE_ADDRESS: "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512", // WildfireInsurance on localhost
+    ORACLE_ADDRESS: "0x5FbDB2315678afecb367f032d93F642f64180aa3", // SatelliteOracle on localhost
+    NETWORK_ID: 31337, // Hardhat Local Network Chain ID
+    NETWORK_NAME: "Hardhat Local Network", 
+    RPC_URL: "http://127.0.0.1:8545", // Local Hardhat Node
+    EXPLORER_BASE: "http://localhost:8545" // Local node (no explorer)
 };
 
 // Demo mode flag - hybrid demo (real wallet + transactions, mock fire data)
@@ -149,6 +149,7 @@ let signer = null;
 let userAddress = null;
 let insuranceContract = null;
 let oracleContract = null;
+let mockFireData = [];
 
 // Initialize Application
 document.addEventListener('DOMContentLoaded', function() {
@@ -200,6 +201,19 @@ async function testContractConnection() {
         
         if (code === '0x') {
             console.error('❌ No contract deployed at address:', CONTRACT_CONFIG.INSURANCE_ADDRESS);
+            console.error('💡 Solutions:');
+            console.error('   1. Make sure Hardhat node is running: npx hardhat node');
+            console.error('   2. Deploy contracts: npx hardhat run scripts/deploy.js --network localhost');
+            console.error('   3. Make sure MetaMask is on "Hardhat Local" network (Chain ID 31337)');
+            console.error('   4. Refresh this page after fixing');
+            
+            alert(`❌ Contract Not Found!\n\n` +
+                  `No contract deployed at:\n${CONTRACT_CONFIG.INSURANCE_ADDRESS}\n\n` +
+                  `Make sure:\n` +
+                  `1. Hardhat node is running\n` +
+                  `2. Contracts are deployed\n` +
+                  `3. MetaMask is on "Hardhat Local" network\n\n` +
+                  `Check console (F12) for detailed instructions.`);
             return false;
         }
         
@@ -277,6 +291,11 @@ function updateDebugInfo() {
 function setupEventListeners() {
     // Wallet connection
     document.getElementById('connectWallet').addEventListener('click', connectWallet);
+    
+    // Navigation links
+    document.querySelectorAll('.nav-menu a[href^="#"]').forEach(link => {
+        link.addEventListener('click', handleNavigation);
+    });
     
     // Form submission
     document.getElementById('policyForm').addEventListener('submit', handlePolicyCreation);
@@ -394,8 +413,10 @@ async function connectWallet(showPrompt = true) {
         
         if (currentChainId !== CONTRACT_CONFIG.NETWORK_ID) {
             const switchMessage = `🌐 Network Switch Required!\n\n` +
-                `Current: Chain ID ${currentChainId}\n` +
-                `Required: Tenderly TestNet (Chain ID ${CONTRACT_CONFIG.NETWORK_ID})\n\n` +
+                `Current Network: Chain ID ${currentChainId}\n` +
+                `Required Network: Hardhat Local (Chain ID ${CONTRACT_CONFIG.NETWORK_ID})\n\n` +
+                `⚠️  Make sure Hardhat node is running in terminal:\n` +
+                `   npx hardhat node\n\n` +
                 `Click OK to add/switch networks automatically,\n` +
                 `or Cancel to add manually.`;
                 
@@ -445,9 +466,17 @@ async function connectWallet(showPrompt = true) {
         // Load user policies
         console.log('📋 Loading user policies...');
         await loadUserPolicies();
-
-        console.log('✅ Wallet connected successfully:', userAddress);
-        
+    
+    // Auto-refresh policies every 10 seconds to catch claim status changes
+    setInterval(async () => {
+        if (userAddress && document.visibilityState === 'visible') {
+            await loadUserPolicies();
+            // Also reload claims if that section is visible
+            if (document.getElementById('claimsSection').style.display !== 'none') {
+                await loadClaimsSection();
+            }
+        }
+    }, 10000);
         // Update debug info
         updateDebugInfo();
         
@@ -610,13 +639,63 @@ async function handlePolicyCreation(event) {
         // Show success modal
         showSuccessModal(policyId, premium * 100, receipt.transactionHash);
 
-        // Reload policies (demo mode will show mock policies)
-        await loadUserPolicies();
+        // Wait a moment for blockchain state to propagate
+        console.log('⏳ Waiting for blockchain state to commit...');
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
+        // Reload policies with retry logic
+        console.log('🔄 Reloading policies...');
+        let retries = 3;
+        while (retries > 0) {
+            await loadUserPolicies();
+            
+            // Check if policies loaded
+            const policiesGrid = document.getElementById('policiesGrid');
+            if (policiesGrid && !policiesGrid.innerHTML.includes('No policies found')) {
+                console.log('✅ Policies loaded successfully!');
+                break;
+            }
+            
+            retries--;
+            if (retries > 0) {
+                console.log(`⏳ Retrying policy load... (${retries} retries left)`);
+                await new Promise(resolve => setTimeout(resolve, 1500));
+            }
+        }
+        
+        // Update wallet balance
+        await updateWalletUI();
+        
+        // Make sure policy dashboard is visible
+        const policyDashboard = document.getElementById('policyDashboard');
+        if (policyDashboard) {
+            policyDashboard.style.display = 'block';
+        }
+        
+        // Scroll to policy dashboard to show the newly created policy
+        setTimeout(() => {
+            const policyDashboard = document.getElementById('policyDashboard');
+            if (policyDashboard) {
+                policyDashboard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }, 500); // Wait for modal to close
 
         // Reset form
         event.target.reset();
         updateCoordinatesDisplay();
         updateCoverageDisplay();
+        
+        console.log('✅ Policy creation complete! Scroll down to see your new policy.');
+        
+        // Show success message
+        alert(`🎉 Policy Created Successfully!\n\n` +
+              `Policy ID: ${policyId}\n` +
+              `Premium Paid: ${ethers.utils.formatEther(premium)} ETH\n` +
+              `Coverage: ${ethers.utils.formatEther(coverage)} ETH\n\n` +
+              `✅ Your policy is now active!\n` +
+              `📍 Check "My Policies" section below.\n\n` +
+              `💡 Tip: If your policy doesn't appear immediately,\n` +
+              `   click the "Refresh Policies" button.`);
 
     } catch (error) {
         console.error('❌ Error creating policy:', error);
@@ -694,24 +773,41 @@ async function detectUserLocation() {
 // === POLICY MANAGEMENT ===
 
 async function loadUserPolicies() {
-    if (!userAddress) return;
+    if (!userAddress) {
+        console.log('⚠️ Cannot load policies - no user address');
+        return;
+    }
+    
+    if (!insuranceContract) {
+        console.log('⚠️ Cannot load policies - contract not initialized');
+        return;
+    }
 
     try {
-        console.log('📊 Loading user policies from blockchain...');
+        console.log(`📊 Loading policies for user: ${userAddress}`);
+        console.log(`📊 Contract address: ${insuranceContract.address}`);
         
         const policiesGrid = document.getElementById('policiesGrid');
-        policiesGrid.innerHTML = '';
+        policiesGrid.innerHTML = '<div class="no-data"><i class="fas fa-spinner fa-spin"></i><p>Loading policies...</p></div>';
+        
         let userPolicies = [];
         
         // Use getPoliciesForHolder() to get user's policy IDs directly
+        console.log('🔍 Calling getPoliciesForHolder()...');
         const policyIds = await insuranceContract.getPoliciesForHolder(userAddress);
-        console.log(`📋 Found ${policyIds.length} policy IDs for user`);
+        console.log(`📋 Found ${policyIds.length} policy IDs:`, policyIds.map(id => id.toNumber()));
 
         // Load each policy using getPolicy()
         for (let i = 0; i < policyIds.length; i++) {
             try {
                 const id = policyIds[i].toNumber();
+                console.log(`🔍 Loading policy ${id}...`);
                 const policy = await insuranceContract.getPolicy(id);
+                console.log(`✅ Loaded policy ${id}:`, {
+                    holder: policy.policyholder,
+                    status: policy.status,
+                    premium: ethers.utils.formatEther(policy.premium)
+                });
                 userPolicies.push({
                     id: id,
                     policyholder: policy.policyholder,
@@ -833,9 +929,47 @@ async function processClaim(policyId) {
     try {
         showLoadingOverlay(true, 'Checking for fires and processing claim...');
 
-        console.log('🔗 Processing real claim on blockchain for policy', policyId);
+        // Get policy details to check for fires
+        const policy = await insuranceContract.getPolicy(policyId);
+        const fireDetection = checkFiresInArea(policy.coveredArea, policy.triggerThreshold);
+
+        console.log('🔗 Processing claim for policy', policyId);
+        console.log('🔥 Fire detection result:', fireDetection);
         
-        // Real contract interaction
+        // Demo mode with fire detection
+        if (MOCK_FIRE_DATA_ONLY && fireDetection.detected) {
+            // Simulate claim processing with delay for realism
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            
+            const coverage = ethers.utils.formatEther(policy.coverageAmount);
+            
+            showSuccessModal(
+                policyId,
+                parseFloat(coverage),
+                '0x' + Math.random().toString(16).substring(2, 66) // Mock tx hash
+            );
+            
+            // Show detailed alert
+            alert(
+                `🎉 CLAIM APPROVED - DEMO MODE\n\n` +
+                `Policy #${policyId}\n` +
+                `Fires Detected: ${fireDetection.count}\n` +
+                `Highest Confidence: ${fireDetection.maxConfidence}%\n` +
+                `Payout Amount: ${coverage} ETH\n\n` +
+                `Fire Locations:\n${fireDetection.fires.map(f => 
+                    `  • ${f.lat.toFixed(2)}°, ${f.lon.toFixed(2)}° (${f.confidence}% confidence)`
+                ).join('\n')}\n\n` +
+                `In production mode, this would trigger an actual blockchain transaction.`
+            );
+            
+            await loadUserPolicies();
+            if (document.getElementById('claimsSection').style.display !== 'none') {
+                await loadClaimsSection();
+            }
+            return;
+        }
+        
+        // Real contract interaction for non-demo mode
         const tx = await insuranceContract.autoProcessClaim(policyId, {
             gasLimit: 300000
         });
@@ -858,6 +992,9 @@ async function processClaim(policyId) {
         }
 
         await loadUserPolicies();
+        if (document.getElementById('claimsSection').style.display !== 'none') {
+            await loadClaimsSection();
+        }
         await updateWalletUI();
 
     } catch (error) {
@@ -868,18 +1005,346 @@ async function processClaim(policyId) {
     }
 }
 
+function checkFiresInArea(area, threshold) {
+    // Ensure mockFireData is initialized
+    if (!mockFireData || mockFireData.length === 0) {
+        console.log('⚠️ No fire data available yet');
+        return {
+            detected: false,
+            count: 0,
+            fires: [],
+            maxConfidence: 0,
+            threshold
+        };
+    }
+    
+    // Convert contract coordinates (stored as integers with 6 decimal places)
+    const minLat = area.minLat / 1_000_000;
+    const maxLat = area.maxLat / 1_000_000;
+    const minLon = area.minLon / 1_000_000;
+    const maxLon = area.maxLon / 1_000_000;
+
+    console.log(`🗺️ Checking fires in area: ${minLat} to ${maxLat}, ${minLon} to ${maxLon}`);
+
+    // Find fires within the coverage area
+    const firesInArea = mockFireData.filter(fire => {
+        const inLatRange = fire.lat >= minLat && fire.lat <= maxLat;
+        const inLonRange = fire.lon >= minLon && fire.lon <= maxLon;
+        return inLatRange && inLonRange;
+    });
+
+    const detected = firesInArea.length >= threshold;
+    const maxConfidence = firesInArea.length > 0 
+        ? Math.max(...firesInArea.map(f => f.confidence)) 
+        : 0;
+
+    console.log(`🔥 Found ${firesInArea.length} fires in area (threshold: ${threshold})`);
+
+    return {
+        detected,
+        count: firesInArea.length,
+        fires: firesInArea,
+        maxConfidence,
+        threshold
+    };
+}
+
+// === NAVIGATION FUNCTIONS ===
+
+function handleNavigation(event) {
+    event.preventDefault();
+    const target = event.target.getAttribute('href').substring(1); // Remove #
+    
+    // Hide all sections
+    const sections = ['home', 'policies', 'claims'];
+    sections.forEach(section => {
+        const element = document.getElementById(section + 'Section');
+        if (element) {
+            element.style.display = 'none';
+        }
+    });
+    
+    // Handle specific section visibility
+    if (target === 'home') {
+        // Show all home sections
+        document.querySelector('.form-section').style.display = 'block';
+        document.querySelector('.monitoring-section').style.display = 'block';
+        document.querySelector('.how-it-works').style.display = 'block';
+        if (document.getElementById('policyDashboard')) {
+            document.getElementById('policyDashboard').style.display = userAddress ? 'block' : 'none';
+        }
+    } else if (target === 'policies') {
+        // Hide home sections, show policies
+        document.querySelector('.form-section').style.display = 'none';
+        document.querySelector('.monitoring-section').style.display = 'none';
+        document.querySelector('.how-it-works').style.display = 'none';
+        if (document.getElementById('policyDashboard')) {
+            document.getElementById('policyDashboard').style.display = 'block';
+        }
+        if (userAddress) {
+            loadUserPolicies();
+        }
+    } else if (target === 'claims') {
+        // Hide home sections, show claims
+        document.querySelector('.form-section').style.display = 'none';
+        document.getElementById('policyDashboard').style.display = 'none';
+        document.querySelector('.monitoring-section').style.display = 'none';
+        document.querySelector('.how-it-works').style.display = 'none';
+        
+        const claimsSection = document.getElementById('claimsSection');
+        if (claimsSection) {
+            claimsSection.style.display = 'block';
+        }
+        
+        if (userAddress && insuranceContract) {
+            loadClaimsSection();
+        } else if (!userAddress) {
+            document.getElementById('claimsGrid').innerHTML = `
+                <div class="no-data">
+                    <i class="fas fa-wallet"></i>
+                    <p>Please connect your wallet to view and process claims.</p>
+                    <button class="btn-primary" onclick="connectWallet()" style="margin-top: 1rem;">
+                        <i class="fas fa-wallet"></i> Connect Wallet
+                    </button>
+                </div>
+            `;
+        } else {
+            document.getElementById('claimsGrid').innerHTML = `
+                <div class="no-data">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <p>Initializing contracts... Please wait.</p>
+                </div>
+            `;
+        }
+    }
+    
+    // Scroll to top
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function loadClaimsSection() {
+    if (!userAddress) return;
+
+    const claimsGrid = document.getElementById('claimsGrid');
+    
+    // Check if contract is initialized
+    if (!insuranceContract) {
+        console.error('❌ Insurance contract not initialized');
+        claimsGrid.innerHTML = `
+            <div class="no-data error">
+                <i class="fas fa-exclamation-triangle"></i>
+                <p>Please connect your wallet first to view claims.</p>
+            </div>
+        `;
+        return;
+    }
+
+    try {
+        console.log('📊 Loading claims for user...');
+        console.log('🔥 Available mock fires:', mockFireData);
+        
+        claimsGrid.innerHTML = '<div class="loading-spinner-small"></div>';
+        
+        // Get all user policies
+        const policyIds = await insuranceContract.getPoliciesForHolder(userAddress);
+        console.log(`📋 Found ${policyIds.length} policy IDs for claims check`);
+
+        let claimablePolicies = [];
+        
+        // Load each policy and check if it's claimable
+        for (let i = 0; i < policyIds.length; i++) {
+            try {
+                const id = policyIds[i].toNumber();
+                const policy = await insuranceContract.getPolicy(id);
+                
+                // Check if policy is Active (0) or in ClaimPending (1) or ClaimApproved (2) status
+                const isClaimable = policy.status === 0 || policy.status === 1 || policy.status === 2;
+                
+                if (isClaimable) {
+                    claimablePolicies.push({
+                        id: id,
+                        policyholder: policy.policyholder,
+                        premium: policy.premium,
+                        coverageAmount: policy.coverageAmount,
+                        startTime: policy.startTime,
+                        endTime: policy.endTime,
+                        area: policy.coveredArea,
+                        status: policy.status,
+                        threshold: policy.triggerThreshold
+                    });
+                }
+            } catch (error) {
+                console.error(`⚠️ Error loading policy ${policyIds[i]}:`, error.message);
+            }
+        }
+
+        if (claimablePolicies.length === 0) {
+            claimsGrid.innerHTML = `
+                <div class="no-data">
+                    <i class="fas fa-check-circle"></i>
+                    <p>No claimable policies found. All your policies are either already claimed or expired.</p>
+                </div>
+            `;
+            return;
+        }
+
+        // Check if we have fire data
+        if (!mockFireData || mockFireData.length === 0) {
+            claimsGrid.innerHTML = `
+                <div class="no-data">
+                    <i class="fas fa-satellite-dish"></i>
+                    <p><strong>No fire data available yet.</strong></p>
+                    <p style="margin-top: 1rem; font-size: 0.875rem;">To simulate NASA satellite fire detection, run this command in a terminal:</p>
+                    <code style="display: block; background: #f3f4f6; padding: 0.75rem; border-radius: 8px; margin: 1rem 0; font-family: monospace;">cd F:\\W3\\torq<br>pnpm run simulate:fires</code>
+                    <p style="font-size: 0.875rem;">After running the command, refresh this page to see fire alerts.</p>
+                </div>
+            `;
+            return;
+        }
+
+        // Render claimable policies
+        claimsGrid.innerHTML = '';
+        claimablePolicies.forEach(policy => {
+            const claimCard = createClaimCard(policy);
+            claimsGrid.appendChild(claimCard);
+        });
+
+        console.log(`✅ Loaded ${claimablePolicies.length} claimable policies`);
+
+    } catch (error) {
+        console.error('❌ Error loading claims:', error);
+        let errorMessage = 'Error loading claims. ';
+        
+        if (error.message && error.message.includes('network')) {
+            errorMessage += 'Network connection issue. Please check your connection.';
+        } else if (error.message && error.message.includes('rejected')) {
+            errorMessage += 'Transaction was rejected.';
+        } else if (error.code === 'CALL_EXCEPTION') {
+            errorMessage += 'Contract call failed. Please ensure contracts are deployed.';
+        } else {
+            errorMessage += 'Please try refreshing the page or reconnecting your wallet.';
+        }
+        
+        document.getElementById('claimsGrid').innerHTML = `
+            <div class="no-data error">
+                <i class="fas fa-exclamation-triangle"></i>
+                <p>${errorMessage}</p>
+                <button class="btn-secondary" onclick="location.reload()" style="margin-top: 1rem;">
+                    <i class="fas fa-sync"></i> Refresh Page
+                </button>
+            </div>
+        `;
+    }
+}
+
+function createClaimCard(policy) {
+    const div = document.createElement('div');
+    div.className = 'claim-card';
+
+    const latMin = (policy.area.minLat / 1_000_000).toFixed(3);
+    const latMax = (policy.area.maxLat / 1_000_000).toFixed(3);
+    const lonMin = (policy.area.minLon / 1_000_000).toFixed(3);
+    const lonMax = (policy.area.maxLon / 1_000_000).toFixed(3);
+
+    const premium = ethers.utils.formatEther(policy.premium);
+    const coverage = ethers.utils.formatEther(policy.coverageAmount);
+    const endDate = new Date(policy.endTime * 1000).toLocaleDateString();
+
+    const statusText = policy.status === 0 ? 'Active' : policy.status === 1 ? 'Pending' : 'Approved';
+    const statusClass = policy.status === 0 ? 'active' : 'pending';
+
+    // Check if fires are detected in this policy's area
+    const fireDetection = checkFiresInArea(policy.area, policy.threshold);
+    const hasFireAlert = fireDetection.detected;
+
+    div.innerHTML = `
+        <div class="claim-header">
+            <div class="claim-title">
+                <h3>Policy #${policy.id}</h3>
+                <span class="claim-status ${statusClass}">${statusText}</span>
+            </div>
+            <div class="claim-coverage">
+                <span class="coverage-label">Potential Payout</span>
+                <span class="coverage-amount">${parseFloat(coverage).toFixed(2)} ETH</span>
+            </div>
+        </div>
+        ${hasFireAlert ? `
+        <div class="fire-alert">
+            <i class="fas fa-fire-alt"></i>
+            <div class="fire-alert-content">
+                <strong>🔥 FIRE DETECTED!</strong>
+                <p>${fireDetection.count} fire(s) detected in your coverage area with up to ${fireDetection.maxConfidence}% confidence. Click below to process your claim.</p>
+            </div>
+        </div>
+        ` : `
+        <div class="fire-alert no-fire">
+            <i class="fas fa-shield-alt"></i>
+            <div class="fire-alert-content">
+                <strong>No Fires Detected</strong>
+                <p>Your area is currently safe. We'll continue monitoring 24/7.</p>
+            </div>
+        </div>
+        `}
+        <div class="claim-details">
+            <div class="detail-row">
+                <i class="fas fa-map-marked-alt"></i>
+                <div>
+                    <label>Coverage Area</label>
+                    <span>${latMin}°N to ${latMax}°N, ${lonMin}°E to ${lonMax}°E</span>
+                </div>
+            </div>
+            <div class="detail-row">
+                <i class="fas fa-calendar-alt"></i>
+                <div>
+                    <label>Valid Until</label>
+                    <span>${endDate}</span>
+                </div>
+            </div>
+            <div class="detail-row">
+                <i class="fas fa-fire"></i>
+                <div>
+                    <label>Fire Detection Threshold</label>
+                    <span>${policy.threshold} detection(s) required</span>
+                </div>
+            </div>
+            ${hasFireAlert ? `
+            <div class="detail-row fire-list-detail">
+                <i class="fas fa-satellite"></i>
+                <div>
+                    <label>Detected Fires</label>
+                    <div class="detected-fires-list">
+                        ${fireDetection.fires.map(fire => `
+                            <div class="fire-detection-item">
+                                <span class="fire-coords">${fire.lat.toFixed(2)}°, ${fire.lon.toFixed(2)}°</span>
+                                <span class="fire-conf">${fire.confidence}%</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            </div>
+            ` : ''}
+        </div>
+        <button class="btn-claim ${hasFireAlert ? 'fire-active' : ''}" onclick="processClaim(${policy.id})">
+            <i class="fas ${hasFireAlert ? 'fa-fire-alt' : 'fa-bolt'}"></i>
+            ${hasFireAlert ? 'CLAIM NOW - Fire Detected!' : 'Process Claim'}
+        </button>
+    `;
+
+    return div;
+}
+
 // === FIRE MONITORING ===
 
 function loadMockFireData() {
     // Simulate NASA FIRMS data for demo
-    const mockFires = [
+    mockFireData = [
         { lat: 38.5, lon: -121.5, confidence: 95, timestamp: Date.now() - 3600000 },
         { lat: 38.52, lon: -121.48, confidence: 88, timestamp: Date.now() - 7200000 },
         { lat: 37.8, lon: -122.2, confidence: 92, timestamp: Date.now() - 10800000 },
         { lat: 39.1, lon: -120.8, confidence: 76, timestamp: Date.now() - 14400000 }
     ];
 
-    updateFireMonitoring(mockFires);
+    updateFireMonitoring(mockFireData);
 }
 
 function updateFireMonitoring(fires) {
@@ -943,12 +1408,15 @@ function closeModal() {
 
 async function switchToTenderlyNetwork() {
     try {
-        // First try to switch to the network (correct hex: 9991 = 0x2707)
+        // Chain ID 31337 = 0x7A69 in hex
+        const chainIdHex = '0x7A69';
+        
+        // First try to switch to the network
         await window.ethereum.request({
             method: 'wallet_switchEthereumChain',
-            params: [{ chainId: '0x2707' }], // 9991 in hex (was 0x270F which is 9999)
+            params: [{ chainId: chainIdHex }],
         });
-        console.log('✅ Switched to Tenderly Virtual TestNet');
+        console.log('✅ Switched to Hardhat Local Network');
     } catch (switchError) {
         console.log('Switch error:', switchError);
         
@@ -958,10 +1426,9 @@ async function switchToTenderlyNetwork() {
                 await window.ethereum.request({
                     method: 'wallet_addEthereumChain',
                     params: [{
-                        chainId: '0x2707', // 9991 in hex
-                        chainName: 'Torq Tenderly TestNet',
+                        chainId: '0x7A69', // 31337 in hex
+                        chainName: 'Hardhat Local',
                         rpcUrls: [CONTRACT_CONFIG.RPC_URL],
-                        blockExplorerUrls: [CONTRACT_CONFIG.EXPLORER_BASE],
                         nativeCurrency: {
                             name: 'ETH',
                             symbol: 'ETH',
@@ -969,7 +1436,7 @@ async function switchToTenderlyNetwork() {
                         }
                     }]
                 });
-                console.log('✅ Added Tenderly Virtual TestNet to MetaMask');
+                console.log('✅ Added Hardhat Local Network to MetaMask');
             } catch (addError) {
                 console.error('❌ Failed to add network:', addError);
                 // Show manual instructions if auto-add fails
@@ -984,17 +1451,20 @@ async function switchToTenderlyNetwork() {
 
 function showManualNetworkInstructions() {
     const instructions = `🌐 MANUAL NETWORK SETUP REQUIRED\n\n` +
-        `Please add this network manually to MetaMask:\n\n` +
-        `Network Name: Torq Tenderly TestNet\n` +
+        `Please add Hardhat Local network manually to MetaMask:\n\n` +
+        `Network Name: Hardhat Local\n` +
         `RPC URL: ${CONTRACT_CONFIG.RPC_URL}\n` +
-        `Chain ID: ${CONTRACT_CONFIG.NETWORK_ID}\n` +
+        `Chain ID: ${CONTRACT_CONFIG.NETWORK_ID} (or 0x7A69 in hex)\n` +
         `Currency Symbol: ETH\n\n` +
         `Steps:\n` +
         `1. Open MetaMask\n` +
-        `2. Click network dropdown\n` +
-        `3. Click "Add Network"\n` +
+        `2. Click network dropdown (top)\n` +
+        `3. Click "Add Network" or "Add a network manually"\n` +
         `4. Enter the details above\n` +
-        `5. Save and refresh this page`;
+        `5. Save and switch to "Hardhat Local"\n` +
+        `6. Refresh this page\n\n` +
+        `⚠️  Make sure Hardhat node is running:\n` +
+        `   npx hardhat node`;
         
     alert(instructions);
 }
