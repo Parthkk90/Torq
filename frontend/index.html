@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Torq - Parametric Insurance Platform</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f59e0b'%3e%3cpath d='M12 1l3 6 6 3-6 3-3 6-3-6-6-3 6-3 3-6z'/%3e%3c/svg%3e">
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="nav-brand">
+                <i class="fas fa-shield-alt"></i>
+                <span>Torq</span>
+            </div>
+            <nav class="nav-menu">
+                <a href="#home">Home</a>
+                <a href="#policies">My Policies</a>
+                <a href="#claims">Claims</a>
+                <button id="connectWallet" class="btn-wallet">
+                    <i class="fas fa-wallet"></i>
+                    Connect Wallet
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Demo Mode Banner -->
+    <div id="demoBanner" class="demo-banner">
+        <div class="container">
+            <div class="demo-content">
+                <i class="fas fa-shield-alt"></i>
+                <span><strong>Tenderly Virtual TestNet:</strong> Using real blockchain on Tenderly's Virtual TestNet (Chain ID: 9991). Add the network to MetaMask using details below!</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <div class="hero-content">
+                <h1>Intelligent Wildfire Insurance</h1>
+                <p class="hero-subtitle">Protect your property with satellite-powered parametric insurance. Instant payouts when NASA detects fires in your area.</p>
+                <div class="hero-stats">
+                    <div class="stat">
+                        <span class="stat-number">< 1 Min</span>
+                        <span class="stat-label">Payout Time</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-number">95%</span>
+                        <span class="stat-label">Accuracy</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-number">24/7</span>
+                        <span class="stat-label">Monitoring</span>
+                    </div>
+                </div>
+            </div>
+            <div class="hero-image">
+                <div class="satellite-visual">
+                    <i class="fas fa-satellite"></i>
+                    <div class="signal-waves">
+                        <div class="wave"></div>
+                        <div class="wave"></div>
+                        <div class="wave"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            
+            <!-- Wallet Connection Status -->
+            <div id="walletStatus" class="wallet-status" style="display: none;">
+                <div class="status-card">
+                    <i class="fas fa-check-circle"></i>
+                    <div class="status-info">
+                        <span class="status-title">Wallet Connected</span>
+                        <span id="walletAddress" class="wallet-address"></span>
+                    </div>
+                    <span id="walletBalance" class="wallet-balance"></span>
+                </div>
+            </div>
+
+            <!-- Policy Creation Form -->
+            <div class="form-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-map-marked-alt"></i> Create Insurance Policy</h2>
+                    <p>Define your property area and get instant coverage</p>
+                </div>
+
+                <div class="form-grid">
+                    <!-- Map Preview -->
+                    <div class="map-preview">
+                        <h3>Coverage Area Preview</h3>
+                        <div class="map-container">
+                            <div class="map-placeholder">
+                                <i class="fas fa-map"></i>
+                                <p>Interactive Map</p>
+                                <small>Your coverage area will be highlighted here</small>
+                            </div>
+                            <div class="coordinates-display">
+                                <div class="coord-item">
+                                    <label>North:</label>
+                                    <span id="displayNorth">39.0°N</span>
+                                </div>
+                                <div class="coord-item">
+                                    <label>South:</label>
+                                    <span id="displaySouth">38.0°N</span>
+                                </div>
+                                <div class="coord-item">
+                                    <label>West:</label>
+                                    <span id="displayWest">122.0°W</span>
+                                </div>
+                                <div class="coord-item">
+                                    <label>East:</label>
+                                    <span id="displayEast">121.0°W</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Policy Form -->
+                    <div class="policy-form">
+                        <form id="policyForm">
+                            <div class="form-group">
+                                <label for="propertyName">Property Name</label>
+                                <input type="text" id="propertyName" placeholder="e.g., Napa Valley Vineyard" required>
+                            </div>
+
+                            <div class="coordinates-grid">
+                                <h4><i class="fas fa-crosshairs"></i> Property Coordinates</h4>
+                                <div class="coord-inputs">
+                                    <div class="coord-group">
+                                        <label for="latMax">North Latitude</label>
+                                        <input type="number" id="latMax" value="39.0" step="0.001" min="32" max="42" required>
+                                    </div>
+                                    <div class="coord-group">
+                                        <label for="latMin">South Latitude</label>
+                                        <input type="number" id="latMin" value="38.0" step="0.001" min="32" max="42" required>
+                                    </div>
+                                    <div class="coord-group">
+                                        <label for="lonMin">West Longitude</label>
+                                        <input type="number" id="lonMin" value="-122.0" step="0.001" min="-125" max="-114" required>
+                                    </div>
+                                    <div class="coord-group">
+                                        <label for="lonMax">East Longitude</label>
+                                        <input type="number" id="lonMax" value="-121.0" step="0.001" min="-125" max="-114" required>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-secondary" id="detectLocation">
+                                    <i class="fas fa-location-arrow"></i>
+                                    Use My Location
+                                </button>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="duration">Coverage Duration</label>
+                                <select id="duration" required>
+                                    <option value="30">30 Days</option>
+                                    <option value="90" selected>90 Days (Recommended)</option>
+                                    <option value="180">180 Days</option>
+                                    <option value="365">1 Year</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="fireThreshold">Fire Detection Confidence Threshold</label>
+                                <select id="fireThreshold" required>
+                                    <option value="50" selected>50% Confidence (Most Sensitive)</option>
+                                    <option value="70">70% Confidence (Recommended)</option>
+                                    <option value="90">90% Confidence (Conservative)</option>
+                                </select>
+                                <small>Minimum satellite detection confidence required to trigger payout</small>
+                            </div>
+
+                            <div class="premium-section">
+                                <h4><i class="fas fa-calculator"></i> Premium Calculation</h4>
+                                <div class="premium-input">
+                                    <label for="premium">Premium Amount (ETH)</label>
+                                    <input type="number" id="premium" value="0.05" step="0.01" min="0.01" max="10" required>
+                                </div>
+                                <div class="coverage-display">
+                                    <div class="coverage-item">
+                                        <span>Coverage Amount:</span>
+                                        <span id="coverageAmount" class="amount">5.0 ETH</span>
+                                    </div>
+                                    <div class="coverage-item">
+                                        <span>Coverage Ratio:</span>
+                                        <span class="ratio">100x Premium</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn-primary" id="createPolicyBtn">
+                                <i class="fas fa-shield-alt"></i>
+                                Create Policy (Pay <span id="premiumDisplay">0.05</span> ETH)
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Policy Dashboard -->
+            <div class="dashboard-section" id="policyDashboard">
+                <div class="section-header">
+                    <h2><i class="fas fa-tachometer-alt"></i> My Policies</h2>
+                    <p>Monitor your active insurance coverage</p>
+                </div>
+
+                <div class="policies-grid" id="policiesGrid">
+                    <!-- Policies will be populated here -->
+                </div>
+            </div>
+
+            <!-- Live Fire Monitoring -->
+            <div class="monitoring-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-satellite-dish"></i> Live Fire Monitoring</h2>
+                    <p>Real-time NASA FIRMS satellite data</p>
+                </div>
+
+                <div class="monitoring-grid">
+                    <div class="monitor-card">
+                        <div class="monitor-header">
+                            <i class="fas fa-fire"></i>
+                            <h3>Active Fires</h3>
+                        </div>
+                        <div class="monitor-data">
+                            <span id="activeFiresCount" class="data-value">--</span>
+                            <span class="data-label">Currently Detected</span>
+                        </div>
+                    </div>
+
+                    <div class="monitor-card">
+                        <div class="monitor-header">
+                            <i class="fas fa-clock"></i>
+                            <h3>Last Update</h3>
+                        </div>
+                        <div class="monitor-data">
+                            <span id="lastUpdate" class="data-value">--</span>
+                            <span class="data-label">NASA FIRMS</span>
+                        </div>
+                    </div>
+
+                    <div class="monitor-card">
+                        <div class="monitor-header">
+                            <i class="fas fa-crosshairs"></i>
+                            <h3>Confidence</h3>
+                        </div>
+                        <div class="monitor-data">
+                            <span id="avgConfidence" class="data-value">--</span>
+                            <span class="data-label">Average Detection</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="fire-list">
+                    <h4>Recent Fire Detections</h4>
+                    <div id="firesList" class="fires-container">
+                        <div class="no-data">
+                            <i class="fas fa-satellite"></i>
+                            <p>Loading satellite data...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- How It Works -->
+            <div class="how-it-works">
+                <div class="section-header">
+                    <h2><i class="fas fa-cog"></i> How It Works</h2>
+                    <p>Automated parametric insurance powered by blockchain and satellites</p>
+                </div>
+
+                <div class="steps-grid">
+                    <div class="step-card">
+                        <div class="step-number">1</div>
+                        <i class="fas fa-map-marked-alt"></i>
+                        <h3>Define Coverage Area</h3>
+                        <p>Specify the geographic coordinates of your property that you want to protect</p>
+                    </div>
+
+                    <div class="step-card">
+                        <div class="step-number">2</div>
+                        <i class="fas fa-shield-alt"></i>
+                        <h3>Create Policy</h3>
+                        <p>Pay your premium and activate blockchain-based insurance coverage</p>
+                    </div>
+
+                    <div class="step-card">
+                        <div class="step-number">3</div>
+                        <i class="fas fa-satellite"></i>
+                        <h3>Satellite Monitoring</h3>
+                        <p>NASA FIRMS satellites continuously monitor your area for fire activity</p>
+                    </div>
+
+                    <div class="step-card">
+                        <div class="step-number">4</div>
+                        <i class="fas fa-bolt"></i>
+                        <h3>Instant Payout</h3>
+                        <p>Automatic payment triggered when fire is detected in your covered area</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Torq</span>
+                </div>
+                <div class="footer-links">
+                    <a href="#about">About</a>
+                    <a href="#api">API</a>
+                    <a href="#docs">Documentation</a>
+                    <a href="#support">Support</a>
+                </div>
+                <div class="footer-tech">
+                    <span>Powered by</span>
+                    <div class="tech-badges">
+                        <span class="tech-badge">Chainlink CRE</span>
+                        <span class="tech-badge">Tenderly</span>
+                        <span class="tech-badge">NASA FIRMS</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <h3>Processing Transaction</h3>
+            <p>Please confirm in your wallet...</p>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="successModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <i class="fas fa-check-circle"></i>
+                <h3>Policy Created Successfully!</h3>
+            </div>
+            <div class="modal-body">
+                <p>Your wildfire insurance policy has been created and is now active.</p>
+                <div class="policy-details">
+                    <div class="detail-item">
+                        <span>Policy ID:</span>
+                        <span id="newPolicyId">--</span>
+                    </div>
+                    <div class="detail-item">
+                        <span>Coverage:</span>
+                        <span id="newCoverage">--</span>
+                    </div>
+                    <div class="detail-item">
+                        <span>Transaction:</span>
+                        <a id="transactionLink" href="#" target="_blank">View on Explorer</a>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-primary" onclick="closeModal()">Continue</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <!-- Primary CDN for ethers.js -->
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    
+    <!-- Fallback CDN if primary fails -->
+    <script>
+        if (typeof ethers === 'undefined') {
+            console.log('🔄 Primary ethers CDN failed, trying fallback...');
+            document.write('<script src="https://unpkg.com/ethers@5.7.2/dist/ethers.umd.min.js"><\/script>');
+        }
+    </script>
+    
+    <!-- Second fallback -->
+    <script>
+        if (typeof ethers === 'undefined') {
+            console.log('🔄 Secondary CDN failed, trying third fallback...');
+            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"><\/script>');
+        }
+    </script>
+    
+    <!-- Local fallback (offline support) -->
+    <script>
+        if (typeof ethers === 'undefined') {
+            console.log('🔄 All CDNs failed, using local ethers.js...');
+            document.write('<script src="ethers.min.js"><\/script>');
+        }
+    </script>
+    
+    <!-- Final check and user notification -->
+    <script>
+        window.addEventListener('DOMContentLoaded', function() {
+            if (typeof ethers === 'undefined') {
+                console.error('❌ All ethers.js sources failed to load');
+                document.body.innerHTML = '<div style="text-align:center;padding:50px;font-family:Arial;"><h2>⚠️ Network Error</h2><p>Unable to load required libraries. Please check your internet connection and refresh the page.</p><button onclick="location.reload()" style="padding:10px 20px;background:#1e40af;color:white;border:none;border-radius:5px;cursor:pointer;">🔄 Retry</button></div>';
+            } else {
+                console.log('✅ Ethers.js loaded successfully');
+            }
+        });
+    </script>
+    
+    <script src="app.js"></script>
+</body>
+</html>
